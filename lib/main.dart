@@ -3,11 +3,19 @@ import 'package:flutter/material.dart';
 import 'dart:math';
 import 'dart:async';
 
+import 'database/app_database.dart';
+import 'repositories/session_repository.dart';
+import 'screens/session_list_screen.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_rotation_sensor/flutter_rotation_sensor.dart';
 import 'package:geolocator/geolocator.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await AppDatabase.instance.database;
+
   runApp(const PhotoGeoApp());
 }
 
@@ -18,9 +26,9 @@ class PhotoGeoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'PhotoGeo',
       theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.deepPurple)),
-      home: const HomePage(title: 'Flutter Demo Home Page'),
+      home: const SessionListScreen(),
     );
   }
 }
