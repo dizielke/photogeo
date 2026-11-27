@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'session_detail_screen.dart';
 import '../models/photo_session.dart';
 import '../repositories/session_repository.dart';
 
@@ -66,6 +67,19 @@ class _SessionListScreenState extends State<SessionListScreen> {
     await _loadSessions();
   }
 
+  Future<void> _openSession(PhotoSession session) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SessionDetailScreen(session: session),
+      ),
+    );
+
+    if (!mounted) return;
+
+    await _loadSessions();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -84,6 +98,7 @@ class _SessionListScreenState extends State<SessionListScreen> {
                   title: Text(session.name),
                   subtitle: Text(session.isClosed ? 'Closed' : 'Open'),
                   trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openSession(session),
                 );
               },
             ),
