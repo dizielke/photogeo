@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/export_service.dart';
 import 'session_detail_screen.dart';
 import '../models/photo_session.dart';
 import '../repositories/session_repository.dart';
@@ -16,6 +17,7 @@ class _SessionListScreenState extends State<SessionListScreen> {
 
   List<PhotoSession> _sessions = [];
   bool _isLoading = true;
+  final ExportService _exportService = ExportService();
 
   @override
   void initState() {
@@ -60,11 +62,26 @@ class _SessionListScreenState extends State<SessionListScreen> {
         );
       },
     );
-
     if (result == null || result.isEmpty || !mounted) return;
 
     await _repository.createSession(name: result);
     await _loadSessions();
+  }
+
+  Future<void> _exportSession(PhotoSession session) async {
+    try {
+      await _exportService.exportSession(session);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Session exported')));
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Export failed: $error')));
+    }
   }
 
   Future<void> _openSession(PhotoSession session) async {
@@ -77,6 +94,31 @@ class _SessionListScreenState extends State<SessionListScreen> {
 
     if (!mounted) return;
 
+    await _loadSessions();
+  }
+
+  Future<void> _deleteSession(PhotoSession session) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete session'),
+        content: Text('Delete "${session.name}" and all its entries?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    await _repository.deleteSession(session.id);
     await _loadSessions();
   }
 
@@ -97,7 +139,28 @@ class _SessionListScreenState extends State<SessionListScreen> {
                   leading: const Icon(Icons.folder_outlined),
                   title: Text(session.name),
                   subtitle: Text(session.isClosed ? 'Closed' : 'Open'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'export':
+                          _exportSession(session);
+                          break;
+                        case 'delete':
+                          _deleteSession(session);
+                          break;
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'export',
+                        child: Text('Export JSON'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete'),
+                      ),
+                    ],
+                  ),
                   onTap: () => _openSession(session),
                 );
               },

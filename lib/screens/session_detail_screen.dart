@@ -41,6 +41,31 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     });
   }
 
+  Future<void> _deleteEntry(PhotoEntry entry) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete entry'),
+        content: Text('Delete entry ${entry.sequenceNumber}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    await _repository.deleteEntry(entry.id);
+    await _loadEntries();
+  }
+
   // Navigation
 
   Future<void> _openCaptureScreen() async {
@@ -78,8 +103,24 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                     '${entry.latitude.toStringAsFixed(6)}, '
                     '${entry.longitude.toStringAsFixed(6)}',
                   ),
-                  trailing: Text(
-                    '${entry.azimuth?.toStringAsFixed(1) ?? "—"}°',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${entry.azimuth?.toStringAsFixed(1) ?? "—"}°'),
+                      PopupMenuButton<String>(
+                        onSelected: (value) {
+                          if (value == 'delete') {
+                            _deleteEntry(entry);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Delete'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 );
               },
